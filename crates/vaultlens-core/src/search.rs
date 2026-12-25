@@ -55,7 +55,6 @@ pub struct SearchHit {
     pub excerpt: String,
 }
 
-#[derive(Debug, Clone)]
 #[derive(Debug, Default)]
 struct FusedEntry {
     score: f32,
@@ -64,6 +63,7 @@ struct FusedEntry {
     excerpt: Option<String>,
 }
 
+#[derive(Debug, Clone)]
 enum ActiveEmbedder {
     LocalHash,
     Ollama {
