@@ -134,7 +134,7 @@ impl VaultLensServer {
         }
     }
 
-    /// Access the underlying mcp tool router.
+    /// Access the underlying `rmcp` tool router.
     pub fn router(&self) -> &ToolRouter<Self> {
         &self.tool_router
     }
