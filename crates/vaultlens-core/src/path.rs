@@ -111,7 +111,11 @@ pub fn resolve_write_path(canonical_root: &Path, rel: &str) -> Result<PathBuf> {
         .strip_prefix(ancestor)
         .map_err(|_| VaultError::PathTraversal(normalized.clone()))?;
 
-    Ok(canon_ancestor.join(suffix))
+    if suffix.as_os_str().is_empty() {
+        Ok(canon_ancestor)
+    } else {
+        Ok(canon_ancestor.join(suffix))
+    }
 }
 
 /// Check whether a directory entry name should be skipped during vault traversal.

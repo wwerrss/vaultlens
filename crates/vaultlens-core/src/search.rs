@@ -56,6 +56,14 @@ pub struct SearchHit {
 }
 
 #[derive(Debug, Clone)]
+#[derive(Debug, Default)]
+struct FusedEntry {
+    score: f32,
+    bm25: Option<f32>,
+    semantic: Option<f32>,
+    excerpt: Option<String>,
+}
+
 enum ActiveEmbedder {
     LocalHash,
     Ollama {
@@ -364,45 +372,41 @@ impl HybridSearchIndex {
                 })
                 .collect()),
             SearchMode::Hybrid => {
-                let mut fused: HashMap<String, (f32, Option<f32>, Option<f32>, Option<String>)> =
-                    HashMap::new();
+                let mut fused: HashMap<String, FusedEntry> = HashMap::new();
 
                 for (rank, (path, score, excerpt)) in bm25_ranked.into_iter().enumerate() {
                     let rrf = 1.0 / (RRF_K + (rank as f32) + 1.0);
-                    let entry = fused.entry(path).or_insert((0.0, None, None, None));
-                    entry.0 += rrf;
-                    entry.1 = Some(score);
-                    entry.3 = Some(excerpt);
+                    let entry = fused.entry(path).or_default();
+                    entry.score += rrf;
+                    entry.bm25 = Some(score);
+                    entry.excerpt = Some(excerpt);
                 }
 
                 for (rank, (path, score)) in sem_ranked.into_iter().enumerate() {
                     let rrf = 1.0 / (RRF_K + (rank as f32) + 1.0);
-                    let entry = fused.entry(path).or_insert((0.0, None, None, None));
-                    entry.0 += rrf;
-                    entry.2 = Some(score);
+                    let entry = fused.entry(path).or_default();
+                    entry.score += rrf;
+                    entry.semantic = Some(score);
                 }
 
-                let mut items: Vec<(String, f32, Option<f32>, Option<f32>, Option<String>)> = fused
-                    .into_iter()
-                    .map(|(p, (s, b, sem, ex))| (p, s, b, sem, ex))
-                    .collect();
-
-                items.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                let mut items: Vec<(String, FusedEntry)> = fused.into_iter().collect();
+                items.sort_by(|a, b| b.1.score.total_cmp(&a.1.score).then_with(|| a.0.cmp(&b.0)));
 
                 Ok(items
                     .into_iter()
                     .take(limit)
-                    .filter_map(|(path, score, bm25_score, semantic_score, excerpt)| {
+                    .filter_map(|(path, entry)| {
                         let note = notes.get(&path)?;
-                        let snippet = excerpt
+                        let snippet = entry
+                            .excerpt
                             .filter(|s| !s.trim().is_empty())
                             .unwrap_or_else(|| fallback_excerpt(&note.plain_text, 200));
                         Some(SearchHit {
                             path,
                             title: note.title.clone(),
-                            score,
-                            bm25_score,
-                            semantic_score,
+                            score: entry.score,
+                            bm25_score: entry.bm25,
+                            semantic_score: entry.semantic,
                             tags: note.tags.clone(),
                             excerpt: snippet,
                         })
