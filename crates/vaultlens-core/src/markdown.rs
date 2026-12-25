@@ -366,12 +366,7 @@ fn trim_context(line: &str, max_chars: usize) -> String {
     }
 }
 
-fn extract_wikilinks_from_line(
-    line: &str,
-    line_no: usize,
-    context: &str,
-    out: &mut Vec<WikiLink>,
-) {
+fn extract_wikilinks_from_line(line: &str, line_no: usize, context: &str, out: &mut Vec<WikiLink>) {
     let bytes = line.as_bytes();
     let mut i = 0;
     while i + 1 < bytes.len() {

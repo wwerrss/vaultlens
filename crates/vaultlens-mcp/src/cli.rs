@@ -266,7 +266,10 @@ pub async fn run(cli: Cli) -> Result<()> {
                 for back in &hood.backlinks {
                     println!("  <- {}:{} | {}", back.source_path, back.line, back.context);
                 }
-                println!("Connected within {depth} hops ({}):", hood.connected_nodes.len());
+                println!(
+                    "Connected within {depth} hops ({}):",
+                    hood.connected_nodes.len()
+                );
                 for node in &hood.connected_nodes {
                     println!(
                         "  [hop {}] {} ({}) [in: {}, out: {}]",

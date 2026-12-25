@@ -314,9 +314,7 @@ impl VaultGraph {
         connected.sort_by(|a, b| {
             a.depth
                 .cmp(&b.depth)
-                .then_with(|| {
-                    (b.in_degree + b.out_degree).cmp(&(a.in_degree + a.out_degree))
-                })
+                .then_with(|| (b.in_degree + b.out_degree).cmp(&(a.in_degree + a.out_degree)))
                 .then_with(|| a.path.cmp(&b.path))
         });
 
@@ -391,7 +389,10 @@ impl VaultGraph {
 
     /// Return all note paths carrying `tag` or a nested child tag (`tag/...`).
     pub fn notes_for_tag(&self, query_tag: &str) -> Vec<String> {
-        let needle = query_tag.trim().trim_start_matches('#').to_ascii_lowercase();
+        let needle = query_tag
+            .trim()
+            .trim_start_matches('#')
+            .to_ascii_lowercase();
         if needle.is_empty() {
             return Vec::new();
         }

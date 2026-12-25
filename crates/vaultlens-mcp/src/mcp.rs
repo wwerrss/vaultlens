@@ -134,6 +134,11 @@ impl VaultLensServer {
         }
     }
 
+    /// Access the underlying mcp tool router.
+    pub fn router(&self) -> &ToolRouter<Self> {
+        &self.tool_router
+    }
+
     /// Return all registered MCP tool names (useful for inspection and testing).
     pub fn registered_tool_names() -> Vec<String> {
         let mut names: Vec<String> = Self::tool_router()

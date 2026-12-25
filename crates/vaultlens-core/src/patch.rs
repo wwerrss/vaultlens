@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 
 use crate::error::{Result, VaultError};
-use crate::markdown::{detect_opening_fence, is_closing_fence, parse_atx_heading, split_frontmatter};
+use crate::markdown::{
+    detect_opening_fence, is_closing_fence, parse_atx_heading, split_frontmatter,
+};
 
 /// Target operation for surgical Markdown note patching.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,9 +68,11 @@ pub fn extract_heading_section(raw: &str, heading_query: &str) -> Result<String>
     let body_offset = raw.len() - body.len();
     let span = find_heading_section_span(body, heading_query)
         .ok_or_else(|| VaultError::HeadingNotFound(heading_query.to_string()))?;
-    Ok(raw[body_offset + span.heading_start..body_offset + span.section_end]
-        .trim_end()
-        .to_string())
+    Ok(
+        raw[body_offset + span.heading_start..body_offset + span.section_end]
+            .trim_end()
+            .to_string(),
+    )
 }
 
 /// Surgically patch a Markdown note under a specific heading or at EOF while preserving
@@ -177,8 +181,8 @@ pub fn update_frontmatter_content(
         return Ok(body.trim_start_matches(['\r', '\n']).to_string());
     }
 
-    let serialized = yaml_serde::to_string(&map)
-        .map_err(|e| VaultError::InvalidFrontmatter(e.to_string()))?;
+    let serialized =
+        yaml_serde::to_string(&map).map_err(|e| VaultError::InvalidFrontmatter(e.to_string()))?;
     let clean_yaml = serialized
         .strip_prefix("---\n")
         .unwrap_or(&serialized)
@@ -201,7 +205,11 @@ struct SectionSpan {
 }
 
 fn find_heading_section_span(body: &str, query: &str) -> Option<SectionSpan> {
-    let needle = query.trim().trim_start_matches('#').trim().to_ascii_lowercase();
+    let needle = query
+        .trim()
+        .trim_start_matches('#')
+        .trim()
+        .to_ascii_lowercase();
     if needle.is_empty() {
         return None;
     }

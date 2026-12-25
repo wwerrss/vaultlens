@@ -11,7 +11,7 @@ use tantivy::{Index, IndexReader, IndexWriter, TantivyDocument, doc};
 use crate::error::{Result, VaultError};
 use crate::markdown::ParsedNote;
 
-const LOCAL_VECTOR_DIM: usize = 384;
+const LOCAL_VECTOR_DIM: usize = 1024;
 const RRF_K: f32 = 60.0;
 
 /// Ranking strategy for vault search queries.
@@ -93,10 +93,11 @@ impl std::fmt::Debug for HybridSearchIndex {
 impl HybridSearchIndex {
     /// Build a synchronous in-memory hybrid index using Tantivy BM25 + zero-dependency local vectors.
     pub fn build_local(notes: &BTreeMap<String, ParsedNote>) -> Result<Self> {
-        let mut idx = Self::build_tantivy(notes, ActiveEmbedder::LocalHash, "local-hash-384")?;
+        let mut idx = Self::build_tantivy(notes, ActiveEmbedder::LocalHash, "local-hash-1024")?;
         for (path, note) in notes {
             let text = build_embedding_text(note);
-            idx.vectors.insert(path.clone(), local_hash_embedding(&text));
+            idx.vectors
+                .insert(path.clone(), local_hash_embedding(&text));
         }
         Ok(idx)
     }
@@ -107,7 +108,11 @@ impl HybridSearchIndex {
         notes: &BTreeMap<String, ParsedNote>,
         cfg: &EmbedderConfig,
     ) -> Result<Self> {
-        let Some(base_url) = cfg.ollama_url.as_deref().map(str::trim).filter(|s| !s.is_empty())
+        let Some(base_url) = cfg
+            .ollama_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
         else {
             return Self::build_local(notes);
         };
@@ -382,10 +387,7 @@ impl HybridSearchIndex {
                     .map(|(p, (s, b, sem, ex))| (p, s, b, sem, ex))
                     .collect();
 
-                items.sort_by(|a, b| {
-                    b.1.total_cmp(&a.1)
-                        .then_with(|| a.0.cmp(&b.0))
-                });
+                items.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
                 Ok(items
                     .into_iter()
@@ -485,7 +487,7 @@ impl HybridSearchIndex {
             .filter_map(|(path, _)| {
                 let doc_vec = self.vectors.get(path)?;
                 let sim = cosine_dot(query_vec, doc_vec);
-                if sim > 0.05 {
+                if sim > 0.15 {
                     Some((path.clone(), sim))
                 } else {
                     None
@@ -551,7 +553,7 @@ fn build_embedding_text(note: &ParsedNote) -> String {
     out
 }
 
-/// Deterministic, zero-dependency 384-dimensional feature-hashed semantic vector combining
+/// Deterministic, zero-dependency 1024-dimensional feature-hashed semantic vector combining
 /// word tokens, word bigrams, and character trigrams (for multilingual & typo resilience).
 pub fn local_hash_embedding(text: &str) -> Vec<f32> {
     let mut vec = vec![0.0f32; LOCAL_VECTOR_DIM];

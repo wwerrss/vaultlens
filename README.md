@@ -43,7 +43,7 @@ flowchart LR
   - `path`: Canonical `VaultPath` sandbox preventing `..` traversal, symlink escapes, and access to `.git`/`.obsidian`/`.trash`.
   - `markdown`: Code-block-aware parser for YAML frontmatter (`yaml_serde`), ATX headings, `[[wikilinks]]`, `![[embeds]]`, aliases, local `.md` links, and hierarchical `#tags`.
   - `graph`: Obsidian shortest-path resolver, incoming backlinks with line context, multi-hop BFS neighborhood traversal, broken-link & orphan auditor, and hub ranking.
-  - `search`: In-memory **Tantivy 0.26 BM25** full-text engine fused via **Reciprocal Rank Fusion (`RRF`, `k = 60`)** with built-in 384-dim deterministic local vectors (100% offline) or optional **Ollama** neural embeddings.
+  - `search`: In-memory **Tantivy 0.26 BM25** full-text engine fused via **Reciprocal Rank Fusion (`RRF`, `k = 60`)** with built-in 1024-dim deterministic local vectors (100% offline) or optional **Ollama** neural embeddings.
   - `patch`: Surgical heading-level patching (`replace_section`, `append_to_section`, `prepend_to_section`, `append_to_note`), YAML frontmatter merge/remove, and crash-safe sibling-temp atomic writes.
   - `benches/vault_bench.rs`: Criterion benchmark suite measuring Markdown parsing, 250-note graph builds, BM25 search, and hybrid RRF latency.
 - **`crates/vaultlens-mcp`** — Binary crate (`vaultlens`) built on the official Rust MCP SDK (`rmcp 3.17`) and `clap 4.6`.

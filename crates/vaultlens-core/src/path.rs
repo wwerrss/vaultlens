@@ -125,7 +125,10 @@ mod tests {
 
     #[test]
     fn normalizes_clean_paths() {
-        assert_eq!(normalize_rel_path("notes\\rust.md").unwrap(), "notes/rust.md");
+        assert_eq!(
+            normalize_rel_path("notes\\rust.md").unwrap(),
+            "notes/rust.md"
+        );
         assert_eq!(
             ensure_markdown_path("./guides/mcp").unwrap(),
             "guides/mcp.md"

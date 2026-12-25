@@ -306,7 +306,10 @@ impl Vault {
             .ok_or_else(|| VaultError::NoteNotFound(key.clone()))?;
 
         let (section, content) = match heading.map(str::trim).filter(|h| !h.is_empty()) {
-            Some(target) => (Some(target.to_string()), extract_heading_section(&raw, target)?),
+            Some(target) => (
+                Some(target.to_string()),
+                extract_heading_section(&raw, target)?,
+            ),
             None => (None, raw),
         };
 

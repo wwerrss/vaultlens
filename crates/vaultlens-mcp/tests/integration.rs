@@ -153,9 +153,15 @@ fn end_to_end_vault_search_graph_audit_and_atomic_patching() {
         )
         .expect("patch note");
 
-    let updated = vault.read_note("01_Engineering/Architecture.md", None).unwrap();
+    let updated = vault
+        .read_note("01_Engineering/Architecture.md", None)
+        .unwrap();
     assert!(updated.content.contains("canonical VaultPath sandboxing"));
-    assert!(updated.content.contains("## Next Steps\n\n- Ship cross-platform binaries."));
+    assert!(
+        updated
+            .content
+            .contains("## Next Steps\n\n- Ship cross-platform binaries.")
+    );
 
     // Surgical frontmatter update preserves Markdown body.
     let mut set = BTreeMap::new();
@@ -164,15 +170,19 @@ fn end_to_end_vault_search_graph_audit_and_atomic_patching() {
         .update_frontmatter("01_Engineering/Architecture.md", &set, &[])
         .expect("update frontmatter");
 
-    let after_fm = vault.read_note("01_Engineering/Architecture.md", None).unwrap();
-    assert_eq!(
-        after_fm.frontmatter.get("status"),
-        Some(&json!("approved"))
-    );
+    let after_fm = vault
+        .read_note("01_Engineering/Architecture.md", None)
+        .unwrap();
+    assert_eq!(after_fm.frontmatter.get("status"), Some(&json!("approved")));
 
     // Atomic note creation & duplicate guard.
     let created = vault
-        .create_note("02_Notes/New Note", "# New Note\n\nLinked to [[Architecture]].\n", None, false)
+        .create_note(
+            "02_Notes/New Note",
+            "# New Note\n\nLinked to [[Architecture]].\n",
+            None,
+            false,
+        )
         .expect("create note");
     assert_eq!(created, "02_Notes/New Note.md");
     assert!(matches!(

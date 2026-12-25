@@ -3,8 +3,7 @@ use std::hint::black_box;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use vaultlens_core::{
-    ParsedNote, SearchFilter, SearchMode, VaultGraph, parse_note,
-    search::HybridSearchIndex,
+    ParsedNote, SearchFilter, SearchMode, VaultGraph, parse_note, search::HybridSearchIndex,
 };
 
 fn build_synthetic_notes(count: usize) -> BTreeMap<String, ParsedNote> {
