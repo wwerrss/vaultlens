@@ -54,7 +54,7 @@ flowchart LR
 
 ### Option 1: Download Prebuilt Binary (Recommended — No Rust Toolchain Needed)
 
-Grab the latest archive for Windows (`x86_64`), macOS (`aarch64`), or Linux (`x86_64`) from the [Releases page](https://github.com/wwerrss/vaultlens/releases).
+Grab the latest prebuilt archive for Windows (`x86_64`) or Linux (`x86_64`) from the [Releases page](https://github.com/wwerrss/vaultlens/releases) (macOS users can build cleanly from source below).
 
 ### Option 2: Build from Source
 
