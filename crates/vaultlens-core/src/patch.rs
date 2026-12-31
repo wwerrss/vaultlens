@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs::{self, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -34,19 +35,38 @@ pub fn atomic_write(target: &Path, content: &str) -> Result<()> {
         .ok_or_else(|| VaultError::PathTraversal(target.display().to_string()))?;
     fs::create_dir_all(parent)?;
 
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let tmp_name = format!(".vaultlens-tmp-{}-{nanos}", std::process::id());
-    let tmp_path = parent.join(tmp_name);
+    static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    let (tmp_path, mut file) = {
+        let mut attempt = 0u32;
+        loop {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let tmp_name = format!(".vaultlens-tmp-{}-{nanos}-{seq}", std::process::id());
+            let candidate = parent.join(tmp_name);
+            match OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&candidate)
+            {
+                Ok(f) => break (candidate, f),
+                Err(e) if e.kind() == ErrorKind::AlreadyExists && attempt < 16 => {
+                    attempt += 1;
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+    };
 
     let write_res = (|| -> Result<()> {
-        let mut file = File::create(&tmp_path)?;
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
         Ok(())
     })();
+    drop(file);
 
     if let Err(err) = write_res {
         let _ = fs::remove_file(&tmp_path);

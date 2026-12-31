@@ -17,5 +17,6 @@ pub use graph::{
 };
 pub use markdown::{Heading, ParsedNote, WikiLink, parse_note};
 pub use patch::PatchOperation;
-pub use search::{EmbedderConfig, SearchFilter, SearchHit, SearchMode};
+pub use path::decode_uri_path;
+pub use search::{EmbedderConfig, SearchFilter, SearchHit, SearchMode, validate_ollama_url};
 pub use vault::{ListFilter, NoteSummary, ReadNoteResult, Vault, VaultConfig, VaultStats};

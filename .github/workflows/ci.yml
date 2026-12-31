@@ -27,6 +27,20 @@ jobs:
       - name: Check benchmarks compile
         run: cargo check --workspace --benches
 
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Generate lockfile & run cargo-audit
+        run: |
+          cargo generate-lockfile
+          cargo audit
+
   test:
     name: Test (${{ matrix.os }})
     strategy:

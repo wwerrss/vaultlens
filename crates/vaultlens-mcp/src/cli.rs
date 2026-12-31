@@ -50,6 +50,9 @@ pub enum Command {
         /// Ollama embedding model name (default: nomic-embed-text)
         #[arg(long)]
         embed_model: Option<String>,
+        /// Allow non-loopback Ollama URLs (disabled by default to mitigate SSRF)
+        #[arg(long)]
+        allow_remote_ollama: bool,
     },
     /// Search the vault from the terminal using BM25, semantic, or hybrid RRF ranking
     Search {
@@ -76,6 +79,9 @@ pub enum Command {
         /// Ollama embedding model name
         #[arg(long)]
         embed_model: Option<String>,
+        /// Allow non-loopback Ollama URLs (disabled by default to mitigate SSRF)
+        #[arg(long)]
+        allow_remote_ollama: bool,
         /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
@@ -122,6 +128,7 @@ pub async fn run(cli: Cli) -> Result<()> {
             read_only,
             ollama_url,
             embed_model,
+            allow_remote_ollama,
         } => {
             let cfg = VaultConfig {
                 root: vault,
@@ -129,20 +136,26 @@ pub async fn run(cli: Cli) -> Result<()> {
                 embedder: EmbedderConfig {
                     ollama_url,
                     model: embed_model,
+                    allow_remote: allow_remote_ollama,
                 },
             };
             let loaded = Vault::open_async(cfg).await?;
             let stats = loaded.stats();
+            let shared = Arc::new(RwLock::new(loaded));
+            let server = if read_only {
+                VaultLensServer::new_read_only(shared)
+            } else {
+                VaultLensServer::new(shared)
+            };
             tracing::info!(
                 notes = stats.total_notes,
                 links = stats.total_links,
+                tools = server.registered_tools().len(),
                 backend = %stats.search_backend,
                 indexed_ms = stats.indexed_ms,
                 read_only = stats.read_only,
                 "VaultLens MCP server ready over stdio"
             );
-
-            let server = VaultLensServer::new(Arc::new(RwLock::new(loaded)));
             let service = server.serve(stdio()).await?;
             service.waiting().await?;
         }
@@ -155,6 +168,7 @@ pub async fn run(cli: Cli) -> Result<()> {
             limit,
             ollama_url,
             embed_model,
+            allow_remote_ollama,
             json,
         } => {
             let cfg = VaultConfig {
@@ -163,6 +177,7 @@ pub async fn run(cli: Cli) -> Result<()> {
                 embedder: EmbedderConfig {
                     ollama_url,
                     model: embed_model,
+                    allow_remote: allow_remote_ollama,
                 },
             };
             let loaded = Vault::open_async(cfg).await?;
