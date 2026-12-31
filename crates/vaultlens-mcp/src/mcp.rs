@@ -170,7 +170,13 @@ impl VaultLensServer {
     #[tool(
         name = "vault_stats",
         description = "Return high-level vault statistics: note count, words, tags, links, broken links, orphans, search backend, and index latency.",
-        annotations(title = "Vault Stats", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Vault Stats",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn vault_stats(&self) -> Result<CallToolResult, McpError> {
         let vault = self.vault.read().await;
@@ -180,7 +186,13 @@ impl VaultLensServer {
     #[tool(
         name = "vault_list",
         description = "List notes in the vault with optional folder, tag, and YAML frontmatter filters.",
-        annotations(title = "List Notes", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "List Notes",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn vault_list(
         &self,
@@ -201,7 +213,13 @@ impl VaultLensServer {
     #[tool(
         name = "vault_search",
         description = "Search the vault using hybrid Tantivy BM25 + semantic vector Reciprocal Rank Fusion (RRF), pure BM25, or pure semantic similarity.",
-        annotations(title = "Search Vault", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Search Vault",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn vault_search(
         &self,
@@ -225,7 +243,13 @@ impl VaultLensServer {
     #[tool(
         name = "note_read",
         description = "Read a note (full content or a single heading section) along with parsed frontmatter, tags, outline, outgoing links, and incoming backlinks.",
-        annotations(title = "Read Note", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Read Note",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn note_read(
         &self,
@@ -241,7 +265,13 @@ impl VaultLensServer {
     #[tool(
         name = "note_outline",
         description = "Return the structured Markdown heading tree (H1-H6 with line numbers) of a note without loading full body text.",
-        annotations(title = "Note Outline", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Note Outline",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn note_outline(
         &self,
@@ -255,7 +285,13 @@ impl VaultLensServer {
     #[tool(
         name = "graph_neighbors",
         description = "Inspect outgoing wikilinks, incoming backlinks with line context, and N-hop connected notes around a focal note.",
-        annotations(title = "Graph Neighbors", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Graph Neighbors",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn graph_neighbors(
         &self,
@@ -271,7 +307,13 @@ impl VaultLensServer {
     #[tool(
         name = "graph_audit",
         description = "Audit vault knowledge-graph health: detect broken wikilinks, orphan notes, duplicate filename stems, and top connected hubs.",
-        annotations(title = "Audit Knowledge Graph", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Audit Knowledge Graph",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn graph_audit(&self) -> Result<CallToolResult, McpError> {
         let vault = self.vault.read().await;
@@ -281,7 +323,13 @@ impl VaultLensServer {
     #[tool(
         name = "tag_index",
         description = "List all tags with note counts, or return all notes matching a specific tag or hierarchical tag prefix.",
-        annotations(title = "Tag Index", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Tag Index",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn tag_index(
         &self,
@@ -300,7 +348,13 @@ impl VaultLensServer {
     #[tool(
         name = "note_create",
         description = "Atomically create a new Markdown note with optional YAML frontmatter (respects --read-only and sandbox path checks).",
-        annotations(title = "Create Note", read_only_hint = false, destructive_hint = true, idempotent_hint = false, open_world_hint = false)
+        annotations(
+            title = "Create Note",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     async fn note_create(
         &self,
@@ -324,7 +378,13 @@ impl VaultLensServer {
     #[tool(
         name = "note_patch",
         description = "Surgically append, prepend, or replace content under a specific Markdown heading (or append to end of note) atomically without overwriting unrelated sections.",
-        annotations(title = "Patch Note", read_only_hint = false, destructive_hint = true, idempotent_hint = false, open_world_hint = false)
+        annotations(
+            title = "Patch Note",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     async fn note_patch(
         &self,
@@ -344,7 +404,13 @@ impl VaultLensServer {
     #[tool(
         name = "frontmatter_update",
         description = "Surgically set, merge, or remove YAML frontmatter keys while preserving the Markdown note body byte-for-byte.",
-        annotations(title = "Update Frontmatter", read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = false)
+        annotations(
+            title = "Update Frontmatter",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn frontmatter_update(
         &self,

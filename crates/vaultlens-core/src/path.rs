@@ -12,12 +12,11 @@ const WINDOWS_RESERVED_NAMES: &[&str] = &[
 /// rejecting path traversal attempts, absolute paths, Windows reserved device names,
 /// and restricted internal directories (case-insensitively).
 pub fn normalize_rel_path(input: &str) -> Result<String> {
-    let trimmed = input.trim();
-    if trimmed.is_empty() || trimmed.contains('\0') {
+    if input.trim().is_empty() || input.contains('\0') {
         return Err(VaultError::PathTraversal(input.to_string()));
     }
 
-    let unified = trimmed.replace('\\', "/");
+    let unified = input.replace('\\', "/");
     if unified.starts_with('/') || unified.contains(':') {
         return Err(VaultError::PathTraversal(input.to_string()));
     }
