@@ -246,3 +246,105 @@ fn mcp_server_registers_all_eleven_tools_and_capabilities() {
         ]
     );
 }
+
+#[test]
+fn all_eleven_mcp_tools_expose_explicit_boolean_annotations() {
+    let dir = create_sample_vault();
+    let vault = Vault::open(VaultConfig::new(dir.path())).unwrap();
+    let server = VaultLensServer::new(Arc::new(RwLock::new(vault)));
+    let tools = server.registered_tools();
+    assert_eq!(tools.len(), 11);
+
+    for tool in &tools {
+        let ann = tool
+            .annotations
+            .as_ref()
+            .unwrap_or_else(|| panic!("tool '{}' is missing annotations", tool.name));
+        assert!(
+            ann.title.as_deref().is_some_and(|t| !t.is_empty()),
+            "tool '{}' is missing annotation title",
+            tool.name
+        );
+        assert!(
+            ann.read_only_hint.is_some(),
+            "tool '{}' missing read_only_hint",
+            tool.name
+        );
+        assert!(
+            ann.destructive_hint.is_some(),
+            "tool '{}' missing destructive_hint",
+            tool.name
+        );
+        assert!(
+            ann.idempotent_hint.is_some(),
+            "tool '{}' missing idempotent_hint",
+            tool.name
+        );
+        assert!(
+            ann.open_world_hint.is_some(),
+            "tool '{}' missing open_world_hint",
+            tool.name
+        );
+        assert_eq!(
+            ann.open_world_hint,
+            Some(false),
+            "tool '{}' should declare closed-world local scope",
+            tool.name
+        );
+    }
+
+    for write_name in ["note_create", "note_patch", "frontmatter_update"] {
+        let tool = tools
+            .iter()
+            .find(|t| t.name == write_name)
+            .expect("write tool registered");
+        let ann = tool.annotations.as_ref().unwrap();
+        assert_eq!(ann.read_only_hint, Some(false), "{write_name}");
+        assert_eq!(ann.destructive_hint, Some(true), "{write_name}");
+    }
+}
+
+#[test]
+fn read_only_server_hides_write_tools_from_listing() {
+    let dir = create_sample_vault();
+    let mut cfg = VaultConfig::new(dir.path());
+    cfg.read_only = true;
+    let vault = Vault::open(cfg).unwrap();
+    let server = VaultLensServer::new_read_only(Arc::new(RwLock::new(vault)));
+
+    let names: Vec<String> = server
+        .registered_tools()
+        .into_iter()
+        .map(|t| t.name.into_owned())
+        .collect();
+    assert_eq!(names.len(), 8);
+    for write_name in ["note_create", "note_patch", "frontmatter_update"] {
+        assert!(
+            !names.iter().any(|n| n == write_name),
+            "read-only server must hide {write_name}"
+        );
+    }
+}
+
+#[test]
+fn rejects_case_variant_restricted_dirs_and_double_encoded_traversal() {
+    let dir = create_sample_vault();
+    let mut vault = Vault::open(VaultConfig::new(dir.path())).unwrap();
+
+    for bad in [".GIT/config", ".Obsidian/app.json", ".TRASH/old.md"] {
+        assert!(
+            matches!(
+                vault.create_note(bad, "bad", None, false),
+                Err(VaultError::PathTraversal(_))
+            ),
+            "expected {bad:?} to be blocked"
+        );
+    }
+
+    let decoded = vaultlens_core::decode_uri_path("%2e%2e%2fsecret.md").unwrap();
+    assert!(matches!(
+        vault.create_note(&decoded, "bad", None, false),
+        Err(VaultError::PathTraversal(_))
+    ));
+    assert!(vault.raw_note_content(&decoded).is_err());
+}

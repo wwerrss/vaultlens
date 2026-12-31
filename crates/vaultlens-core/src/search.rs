@@ -32,6 +32,8 @@ pub enum SearchMode {
 pub struct EmbedderConfig {
     pub ollama_url: Option<String>,
     pub model: Option<String>,
+    /// Allow non-loopback Ollama endpoints (disabled by default to mitigate SSRF).
+    pub allow_remote: bool,
 }
 
 /// Optional metadata filters applied to search results.
@@ -130,9 +132,11 @@ impl HybridSearchIndex {
             .clone()
             .filter(|m| !m.trim().is_empty())
             .unwrap_or_else(|| "nomic-embed-text".to_string());
-        let endpoint = format!("{}/api/embed", base_url.trim_end_matches('/'));
+        let validated_base = validate_ollama_url(base_url, cfg.allow_remote)?;
+        let endpoint = format!("{}/api/embed", validated_base.trim_end_matches('/'));
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|e| VaultError::Embedding(e.to_string()))?;
 
@@ -676,6 +680,72 @@ async fn fetch_ollama_embeddings(
     Ok(all)
 }
 
+/// Validate an Ollama base URL to prevent SSRF via non-HTTP schemes, embedded credentials,
+/// or unintended remote/cloud-metadata hosts when `allow_remote` is false.
+pub fn validate_ollama_url(raw: &str, allow_remote: bool) -> Result<String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    let (scheme, rest) = trimmed
+        .split_once("://")
+        .ok_or_else(|| VaultError::Embedding(format!("invalid ollama URL: {raw}")))?;
+
+    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+        return Err(VaultError::Embedding(format!(
+            "unsupported ollama URL scheme '{scheme}'; expected http or https"
+        )));
+    }
+
+    if rest.contains(['?', '#', '\\']) || rest.chars().any(char::is_whitespace) {
+        return Err(VaultError::Embedding(format!(
+            "invalid ollama URL (unexpected query, fragment, backslash, or whitespace): {raw}"
+        )));
+    }
+
+    let authority = rest.split('/').next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return Err(VaultError::Embedding(format!(
+            "invalid ollama URL authority (credentials or empty host rejected): {raw}"
+        )));
+    }
+
+    let host = if let Some(after_bracket) = authority.strip_prefix('[') {
+        let Some((ipv6, tail)) = after_bracket.split_once(']') else {
+            return Err(VaultError::Embedding(format!(
+                "invalid IPv6 literal in ollama URL: {raw}"
+            )));
+        };
+        if !tail.is_empty() && !tail.starts_with(':') {
+            return Err(VaultError::Embedding(format!(
+                "invalid port syntax in ollama URL: {raw}"
+            )));
+        }
+        ipv6
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+
+    if host.is_empty() {
+        return Err(VaultError::Embedding(format!(
+            "empty host in ollama URL: {raw}"
+        )));
+    }
+
+    if !allow_remote && !is_loopback_host(host) {
+        return Err(VaultError::Embedding(format!(
+            "refusing non-loopback ollama host '{host}'; pass --allow-remote-ollama to override"
+        )));
+    }
+
+    Ok(trimmed.to_string())
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    host.parse::<std::net::IpAddr>()
+        .is_ok_and(|ip| ip.is_loopback())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -727,5 +797,28 @@ mod tests {
             )
             .unwrap();
         assert!(filtered.is_empty());
+    }
+
+    #[test]
+    fn validates_ollama_url_for_ssrf_safety() {
+        assert!(validate_ollama_url("http://127.0.0.1:11434", false).is_ok());
+        assert!(validate_ollama_url("http://localhost:11434", false).is_ok());
+        assert!(validate_ollama_url("http://[::1]:11434", false).is_ok());
+        assert!(validate_ollama_url("https://ollama.internal.example", true).is_ok());
+
+        for bad in [
+            "file:///etc/passwd",
+            "ftp://127.0.0.1:11434",
+            "http://169.254.169.254/latest/meta-data",
+            "http://user:pass@127.0.0.1:11434",
+            "http://127.0.0.1:11434?x=1",
+            "https://evil.example",
+            "http://127.0.0.1:11434#frag",
+        ] {
+            assert!(
+                validate_ollama_url(bad, false).is_err(),
+                "expected {bad:?} to be rejected"
+            );
+        }
     }
 }
