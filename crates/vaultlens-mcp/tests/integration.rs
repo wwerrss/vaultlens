@@ -343,7 +343,8 @@ fn rejects_case_variant_restricted_dirs_and_double_encoded_traversal() {
 
     let decoded = vaultlens_core::decode_uri_path("%2e%2e%2fsecret.md").unwrap();
     assert!(matches!(
-        vault.raw_note_content(&decoded),
+        vault.create_note(&decoded, "bad", None, false),
         Err(VaultError::PathTraversal(_))
     ));
+    assert!(vault.raw_note_content(&decoded).is_err());
 }
